@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Para mi San Valentín ❤️</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@300;500&display=swap");
+
+      :root {
+        --fondo: #fce4ec;
+        --sobre: #ff8fab;
+        --carta: #ffffff;
+        --texto: #880e4f;
+      }
+
+      body {
+        margin: 0;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background-color: var(--fondo);
+        font-family: "Montserrat", sans-serif;
+        overflow: hidden;
+      }
+
+      /* Letras de la canción */
+      #lyrics-container {
+        position: fixed;
+        bottom: 10%;
+        width: 100%;
+        text-align: center;
+        z-index: 50;
+        pointer-events: none;
+      }
+
+      .lyric-line {
+        font-family: "Dancing Script", cursive;
+        font-size: 2rem;
+        color: var(--texto);
+        text-shadow: 2px 2px 4px rgba(255, 255, 255, 0.8);
+        opacity: 0;
+        transform: translateY(20px);
+        transition: all 0.5s ease;
+        position: absolute;
+        width: 100%;
+        left: 0;
+      }
+
+      .lyric-line.active {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* El Sobre y resto del diseño anterior */
+      .container {
+        position: relative;
+        width: 320px;
+        height: 220px;
+        cursor: pointer;
+        perspective: 1000px;
+        z-index: 10;
+      }
+      .envelope {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--sobre);
+        border-radius: 0 0 15px 15px;
+        z-index: 3;
+      }
+      .flap {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: var(--sobre);
+        clip-path: polygon(0 0, 50% 50%, 100% 0);
+        transform-origin: top;
+        transition: transform 0.6s ease;
+        z-index: 5;
+      }
+      .letter {
+        position: absolute;
+        bottom: 10px;
+        left: 5%;
+        width: 90%;
+        height: 85%;
+        background: var(--carta);
+        border-radius: 8px;
+        padding: 25px;
+        box-sizing: border-box;
+        text-align: center;
+        transition: transform 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        z-index: 2;
+      }
+      .container.open .flap {
+        transform: rotateX(180deg);
+        z-index: 1;
+      }
+      .container.open .letter {
+        transform: translateY(-130px) scale(1.05);
+        z-index: 10;
+        height: auto;
+      }
+      .btns {
+        display: flex;
+        justify-content: center;
+        gap: 15px;
+        margin-top: 15px;
+      }
+      button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      #si {
+        background-color: #fb6f92;
+        color: white;
+      }
+      #no {
+        background-color: #eee;
+        color: #999;
+      }
+
+      #celebration {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: var(--fondo);
+        z-index: 100;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+        text-align: center;
+      }
+      .message-box {
+        max-width: 500px;
+        background: white;
+        padding: 30px;
+        border-radius: 20px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+        color: #555;
+      }
+      .heart {
+        position: absolute;
+        color: var(--sobre);
+        opacity: 0.5;
+        animation: float 4s linear infinite;
+      }
+      @keyframes float {
+        0% {
+          transform: translateY(110vh);
+          opacity: 0;
+        }
+        100% {
+          transform: translateY(-10vh);
+          opacity: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <audio id="bgMusic">
+      <source src="musica.mp3" type="audio/mpeg" />
+    </audio>
+
+    <div id="lyrics-container"></div>
+
+    <div class="container" id="card">
+      <div class="flap"></div>
+      <div class="envelope"></div>
+      <div class="letter">
+        <h2
+          style="font-family: &quot;Dancing Script&quot;; color: var(--texto)"
+        >
+          ¿Quieres ser mi San Valentín?
+        </h2>
+        <div class="btns">
+          <button id="si">SÍ ❤️</button>
+          <button id="no">No</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="celebration">
+      <h1
+        style="
+          font-family: &quot;Dancing Script&quot;;
+          font-size: 3rem;
+          color: var(--texto);
+        "
+      >
+        ¡Siii! ❤️
+      </h1>
+      <div class="message-box">
+        <p>
+          Gracias por permitirerme estar a tu lado y conecerte te valoro y te
+          respeto mucho, gracias por llegar a mi vida y solo quiero seas feliz y
+          quererte mucho.
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const music = document.getElementById("bgMusic");
+      const card = document.getElementById("card");
+      const lyricsContainer = document.getElementById("lyrics-container");
+
+      // --- CONFIGURA AQUÍ TU LETRA ---
+      // El número es el segundo en el que aparece la frase
+      const letras = [
+        { time: 1, text: "Desde que te conocí..." },
+        { time: 5, text: "estoy lleno de energia" },
+        { time: 10, text: "me siento feliz a tu lado" },
+        { time: 15, text: "me encanta conocerte dia tras dia..." },
+      ];
+
+      // Crear las líneas de texto en el HTML
+      letras.forEach((linea, index) => {
+        const el = document.createElement("div");
+        el.classList.add("lyric-line");
+        el.id = `line-${index}`;
+        el.innerText = linea.text;
+        lyricsContainer.appendChild(el);
+      });
+
+      // Abrir sobre y play
+      card.addEventListener("click", (e) => {
+        if (e.target.tagName !== "BUTTON") {
+          card.classList.add("open");
+          music.play();
+        }
+      });
+
+      // Sincronizar letras
+      music.addEventListener("timeupdate", () => {
+        const currentTime = music.currentTime;
+        letras.forEach((linea, index) => {
+          const el = document.getElementById(`line-${index}`);
+          if (
+            currentTime >= linea.time &&
+            (index === letras.length - 1 ||
+              currentTime < letras[index + 1].time)
+          ) {
+            el.classList.add("active");
+          } else {
+            el.classList.remove("active");
+          }
+        });
+      });
+
+      // Botón SI
+      document.getElementById("si").addEventListener("click", () => {
+        document.getElementById("celebration").style.display = "flex";
+        confetti({ particleCount: 200, spread: 80, origin: { y: 0.6 } });
+      });
+
+      // Botón NO
+      document.getElementById("no").addEventListener("mouseover", function () {
+        const x = Math.random() * (window.innerWidth - 100);
+        const y = Math.random() * (window.innerHeight - 50);
+        this.style.position = "fixed";
+        this.style.left = x + "px";
+        this.style.top = y + "px";
+      });
+
+      // Corazones de fondo
+      setInterval(() => {
+        const heart = document.createElement("div");
+        heart.classList.add("heart");
+        heart.innerHTML = "❤️";
+        heart.style.left = Math.random() * 100 + "vw";
+        heart.style.animationDuration = Math.random() * 2 + 3 + "s";
+        document.body.appendChild(heart);
+        setTimeout(() => heart.remove(), 4000);
+      }, 400);
+    </script>
+  </body>
+</html>
